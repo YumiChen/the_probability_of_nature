@@ -7,6 +7,7 @@ An interactive Three.js artwork. Four worlds (flowers, fish, ice, abstract objec
     npm run dev      # open the printed address
     npm test         # statistical engine
     npm run build    # static site in dist/
+    npm run deploy   # build and publish to the gh-pages branch
 
 Drag or hold the arrow keys to look around; scroll or hold `+` / `-` to zoom. The buttons at the bottom centre do the same. `R` regenerates, `Space` pauses, `H` hides the controls.
 
@@ -26,6 +27,7 @@ Drag or hold the arrow keys to look around; scroll or hold `+` / `-` to zoom. Th
 - Counts are never adjusted towards expected values.
 - A seed plus the settings fully determines a sample's counts and base positions. Scenery (grass, dust) is not seeded or counted.
 - Morphing thins falling categories and adds Poisson arrivals to rising ones. Each fixed setting has the right distribution, but morphed states are correlated with each other. Regenerate draws an independent sample.
+- Drawn objects are nudged apart so they do not pass through each other (`src/render/separation.js`). Counts, categories and sampled positions are untouched, but the drawn positions are slightly more regular than a Poisson process.
 - Clustered mode clusters positions only. `N` is still Poisson(λ), but the points are not a Poisson process.
 
 ## Look

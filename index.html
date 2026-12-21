@@ -105,6 +105,8 @@
     <p>First the total <i>N</i> is drawn. Then each object picks its category on its own, using the probabilities <i>pᵢ</i>. The category counts that result are independent Poisson variables. They are never adjusted to match the expected values.</p>
     <h3>Morphing is not resampling</h3>
     <p>As a category’s rate falls, each of its objects survives with probability new&nbsp;÷&nbsp;old. As it rises, a Poisson number of newcomers joins. At any fixed setting the counts still follow the right distribution, but most objects are carried over, so a morphed scene is related to the one before it. Only Regenerate gives an independent sample.</p>
+    <h3>Making room</h3>
+    <p>Independent random positions sometimes put two objects in the same place. To stop them passing through each other, the picture nudges them apart. This changes only where things are drawn, never how many there are or which category they belong to. The drawn positions are therefore a little more evenly spaced than the random ones.</p>
     <h3>Moving around</h3>
     <p>Drag the scene or hold the arrow keys to turn it. Scroll, or hold + and −, to zoom. R regenerates, Space pauses, H hides the controls. If a slider is selected, the arrow keys move the slider; click the scene to use them for the view again.</p>
     <h3>Four ways to scatter points</h3>
@@ -112,6 +114,6 @@
     <p id="world-note" class="note"></p>
   </dialog>
   <p id="error" role="alert" hidden></p>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
