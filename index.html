@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#070b10">
   <title>The Probability of Nature</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b10'/%3E%3Cg fill='%23e9e4d8'%3E%3Ccircle cx='9' cy='11' r='2.4'/%3E%3Ccircle cx='20' cy='8' r='1.5'/%3E%3Ccircle cx='23' cy='18' r='3'/%3E%3Ccircle cx='12' cy='22' r='1.8'/%3E%3C/g%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/assets/index-L3hnoi_b.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-c1pHs--A.css">
+  <script type="module" crossorigin src="./assets/index-IcNrXfTJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DzXdrP1R.css">
 </head>
 <body>
   <canvas id="art" aria-label="Generated three-dimensional environment. Drag or use the arrow keys to look around, scroll or press plus and minus to zoom."></canvas>
@@ -107,6 +107,8 @@
     <p>First the total <i>N</i> is drawn. Then each object picks its category on its own, using the probabilities <i>pᵢ</i>. The category counts that result are independent Poisson variables. They are never adjusted to match the expected values.</p>
     <h3>Morphing is not resampling</h3>
     <p>As a category’s rate falls, each of its objects survives with probability new&nbsp;÷&nbsp;old. As it rises, a Poisson number of newcomers joins. At any fixed setting the counts still follow the right distribution, but most objects are carried over, so a morphed scene is related to the one before it. Only Regenerate gives an independent sample.</p>
+    <h3>Making room</h3>
+    <p>Independent random positions sometimes put two objects in the same place. To stop them passing through each other, the picture nudges them apart. This changes only where things are drawn, never how many there are or which category they belong to. The drawn positions are therefore a little more evenly spaced than the random ones.</p>
     <h3>Moving around</h3>
     <p>Drag the scene or hold the arrow keys to turn it. Scroll, or hold + and −, to zoom. R regenerates, Space pauses, H hides the controls. If a slider is selected, the arrow keys move the slider; click the scene to use them for the view again.</p>
     <h3>Four ways to scatter points</h3>
