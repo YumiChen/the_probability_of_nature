@@ -2,6 +2,7 @@
 // are present and how grown they are; the world decides where they are placed
 // and how they move.
 import * as THREE from 'three';
+import { Separation } from './separation.js';
 
 const CAPACITY = 5600; // per mesh: two full crossfading populations at the largest λ
 const GROW_SECONDS = 1.6;
@@ -13,15 +14,21 @@ const smooth = (x) => x * x * (3 - 2 * x);
 export class Field {
   /**
    * species: [{ geometries, material, shadows, renderOrder }], one per category
+   *   solid: { half: [x, y, z], center } is the collision shape in object space, or a function of the entity
+   * rooted: objects stand on the ground and can only be moved sideways
    * describe(entity): fills per-object constants (tint, size, ...)
    * pose(entity, base, time, out): writes out.position / quaternion / scale
    */
-  constructor(scene, { species, extent, describe, pose }) {
+  constructor(scene, { species, extent, describe, pose, rooted = false }) {
     this.extent = extent;
     this.describe = describe;
     this.pose = pose;
     this.active = species.map(() => []); // entity k of a category is object k of the population
     this.leaving = [];                   // entities of replaced populations
+    this.solids = species.map(({ solid }) => solid);
+    this.rooted = rooted;
+    this.separation = new Separation({ flat: rooted });
+    this.settle = true; // place a fresh sample apart before it is first seen
     this.present = species.map(() => 0);
     this.size = 1;
     this.scale = 1;
@@ -46,7 +53,6 @@ export class Field {
       });
     });
     this.membershipChanged = true;
-    this.out = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: new THREE.Vector3() };
     this.base = new THREE.Vector3();
     this.matrix = new THREE.Matrix4();
   }
@@ -54,6 +60,7 @@ export class Field {
   setPopulation(population, mode) {
     for (const entities of this.active) for (const e of entities) if (e.life > 0) this.leaving.push(e);
     this.population = population;
+    this.settle = true;
     this.mode = mode;
     this.glide = 1;
     this.active = this.active.map(() => []);
@@ -95,8 +102,12 @@ export class Field {
       life: stagger ? -t[7] * 1.1 : 0,
       from: object.positions[this.mode], to: object.positions[this.mode],
       tint: [1, 1, 1],
+      out: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), scale: new THREE.Vector3() },
+      body: { push: [0, 0, 0], shown: [0, 0, 0] },
     };
     this.describe(e);
+    const solid = this.solids[e.category];
+    e.body.shape = typeof solid === 'function' ? solid(e) : solid;
     return e;
   }
 
@@ -105,6 +116,8 @@ export class Field {
     this.focusUniforms.forEach((u, i) => { u.value += ((this.focus === null || this.focus === i ? 1 : 0) - u.value) * Math.min(1, dt * 6); });
     const g = smooth(this.glide);
     const cursor = this.meshes.map((variants) => variants.map(() => 0));
+    this.drawn = [];
+    this.bodies = []; // everything that takes up room, including objects about to grow
 
     this.active.forEach((list, i) => {
       const present = this.present[i];
@@ -114,6 +127,10 @@ export class Field {
       this.#advance(e, false, dt, time, 1, cursor);
       return e.life > 0;
     });
+
+    this.separation.update(this.bodies, dt, this.settle);
+    this.settle = false;
+    for (const e of this.drawn) this.#write(e, time);
 
     this.meshes.forEach((variants, i) => variants.forEach((mesh, v) => {
       const n = cursor[i][v];
@@ -138,6 +155,7 @@ export class Field {
     // Slots shift when anything appears or vanishes, so tints are rewritten
     // in this frame and once more in the next.
     if (was !== e.life > 0) { this.membershipChanged = true; this.nextMembershipChanged = true; }
+    this.#pose(e, wanted, time, g);
     if (e.life <= 0) return;
 
     const mesh = this.meshes[e.category][e.variant];
@@ -145,17 +163,39 @@ export class Field {
     if (slot >= CAPACITY) return;
     cursor[e.category][e.variant]++;
 
-    const { from, to } = e, { extent, scale, base, out } = this;
+    e.slot = slot;
+    this.drawn.push(e);
+    mesh.geometry.attributes.aTint.array.set(e.tint, slot * 3);
+    const rand = mesh.geometry.attributes.aRand.array, r = slot * 4;
+    rand[r] = e.traits[1]; rand[r + 1] = e.traits[2]; rand[r + 2] = e.traits[3]; rand[r + 3] = e.traits[4];
+  }
+
+  #pose(e, wanted, time, g) {
+    const { from, to, out, body } = e, { extent, scale, base } = this;
     base.set(
       (from[0] + (to[0] - from[0]) * g) * extent[0] * scale,
       (from[1] + (to[1] - from[1]) * g) * extent[1] * scale,
       (from[2] + (to[2] - from[2]) * g) * extent[2] * scale,
     );
     this.pose(e, base, time, out);
-    out.scale.multiplyScalar(this.size * smooth(e.life));
+    body.position = out.position;
+    body.quaternion = out.quaternion;
+    // Growing objects claim their full room at once, so nothing slides aside as they grow.
+    body.scale = out.scale.x * this.size * (wanted ? 1 : smooth(e.life));
+    out.scale.multiplyScalar(this.size * smooth(Math.max(0, e.life)));
+    e.base = this.rooted ? [base.x, base.y, base.z] : null;
+    this.bodies.push(e.body);
+  }
+
+  #write(e, time) {
+    const mesh = this.meshes[e.category][e.variant], { out, slot, body: { shown } } = e;
+    if (e.base) { // rooted things follow the ground they are moved to
+      const { x, y, z } = out.scale;
+      this.pose(e, this.base.set(e.base[0] + shown[0], e.base[1], e.base[2] + shown[2]), time, out);
+      out.scale.set(x, y, z);
+    } else {
+      out.position.x += shown[0]; out.position.y += shown[1]; out.position.z += shown[2];
+    }
     this.matrix.compose(out.position, out.quaternion, out.scale).toArray(mesh.instanceMatrix.array, slot * 16);
-    mesh.geometry.attributes.aTint.array.set(e.tint, slot * 3);
-    const rand = mesh.geometry.attributes.aRand.array, r = slot * 4;
-    rand[r] = e.traits[1]; rand[r + 1] = e.traits[2]; rand[r + 2] = e.traits[3]; rand[r + 3] = e.traits[4];
   }
 }

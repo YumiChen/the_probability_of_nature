@@ -68,6 +68,8 @@ const PALETTES = [
 ].map((p) => p.map((c) => new THREE.Color(c)));
 
 const HEIGHT = [[1.05, 0.5], [0.85, 0.55], [1.75, 0.9], [1.2, 0.9]];
+// Collision shape of each blossom: how wide and tall it is, and how high it sits.
+const HEADS = [[0.2, 0.16, 1.08], [0.27, 0.12, 0.93], [0.31, 0.3, 1.05], [0.21, 0.14, 0.94]].map(([r, h, y]) => ({ half: [r, h, r], center: [0, y, 0] }));
 const SHADE = '#a3abd6';
 
 export function createWorld({ uTime, quality }) {
@@ -106,8 +108,10 @@ export function createWorld({ uTime, quality }) {
 
   const field = new Field(scene, {
     extent: [21, 1, 21],
+    rooted: true,
     species: [tulip, daisy, sunflower, wildflower].map((make, i) => ({
       geometries: [make(0, quality.detail), make(1, quality.detail)], material: flowerMaterial([0.8, 1.1, 0.5, 1][i]), shadows: quality.rich,
+      solid: HEADS[i],
     })),
     describe(e) {
       const t = e.traits, palette = PALETTES[e.category];

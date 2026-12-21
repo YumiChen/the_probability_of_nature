@@ -133,10 +133,10 @@ export function createWorld({ uTime, quality }) {
   const field = new Field(scene, {
     extent: [13, 7.5, 12],
     species: [
-      { geometries: [hexPlate(0), hexPlate(1)], material: material(0.13, { pane: 1 }), renderOrder: 1 /* clear panes: drawn last, so what is behind shows through */ },
-      { geometries: [dendrite(0, quality.detail), dendrite(1, quality.detail), dendrite(2, quality.detail)], material: material(0.95, { outlined: 0 }) /* arms are thinner than a line */ },
-      { geometries: [column(0), column(1)], material: material(0.6) },
-      { geometries: [fragment(0), fragment(1), fragment(2)], material: material(0.55) },
+      { geometries: [hexPlate(0), hexPlate(1)], material: material(0.13, { pane: 1 }), renderOrder: 1 /* clear panes: drawn last, so what is behind shows through */, solid: { half: [0.95, 0.95, 0.1] } },
+      { geometries: [dendrite(0, quality.detail), dendrite(1, quality.detail), dendrite(2, quality.detail)], material: material(0.95, { outlined: 0 }) /* arms are thinner than a line */, solid: { half: [0.98, 0.98, 0.08] } },
+      { geometries: [column(0), column(1)], material: material(0.6), solid: (e) => ({ half: e.variant ? [0.68, 0.68, 0.85] : [0.33, 0.33, 1.05] }) },
+      { geometries: [fragment(0), fragment(1), fragment(2)], material: material(0.55), solid: { half: [0.36, 0.72, 0.42] } },
     ],
     describe(e) {
       const t = e.traits, [low, range] = SIZES[e.category];

@@ -80,11 +80,11 @@ export function createWorld({ uTime, quality }) {
   const field = new Field(scene, {
     extent: [8.2, 7, 8.2],
     species: [
-      { geometries: [sphere(0, detail)], shadows, material: material({ surface: BLOOM, gloss: 0.75, glossSize: 0.16 }) },
-      { geometries: [cube(0, detail)], shadows, material: material({ surface: STRIPES }) },
-      { geometries: [tetrahedron()], shadows, material: material({ surface: OMBRE, flatShading: true }) },
-      { geometries: [torus(0, detail), torus(0, detail), torus(1, detail)], shadows, material: material({ surface: DABS }) },
-      { geometries: [organic(0, detail), organic(1, detail), organic(2, detail)], shadows, material: material({ surface: MINGLE, gloss: 0.45, glossSize: 0.2 }) },
+      { geometries: [sphere(0, detail)], shadows, material: material({ surface: BLOOM, gloss: 0.75, glossSize: 0.16 }), solid: { half: [0.62, 0.62, 0.62] } },
+      { geometries: [cube(0, detail)], shadows, material: material({ surface: STRIPES }), solid: { half: [0.66, 0.66, 0.66] } },
+      { geometries: [tetrahedron()], shadows, material: material({ surface: OMBRE, flatShading: true }), solid: { half: [0.6, 0.6, 0.6] } },
+      { geometries: [torus(0, detail), torus(0, detail), torus(1, detail)], shadows, material: material({ surface: DABS }), solid: (e) => ({ half: e.variant === 2 ? [0.8, 0.8, 0.4] : [0.76, 0.76, 0.2] }) },
+      { geometries: [organic(0, detail), organic(1, detail), organic(2, detail)], shadows, material: material({ surface: MINGLE, gloss: 0.45, glossSize: 0.2 }), solid: { half: [0.74, 0.74, 0.74] } },
     ],
     describe(e) {
       const t = e.traits, palette = PALETTES[e.category];

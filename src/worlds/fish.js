@@ -221,13 +221,13 @@ export function createWorld({ uTime, quality }) {
   const field = new Field(scene, {
     extent: [15, 6.8, 13],
     species: [
-      { geometries: [tropicalFish(0, quality.detail), tropicalFish(1, quality.detail)], material: material(0, swim(0.07, 3.6, 3.6, 0.08)) },
-      { geometries: [schoolingFish(0, quality.detail)], material: material(1, swim(0.075, 5, 7.5, 0.12)) },
-      { geometries: [longFish(0, quality.detail), longFish(1, quality.detail)], material: material(2, swim(0.062, 11, 2.6, 0.35)) },
-      { geometries: [glowFish(0, quality.detail)], material: material(3, swim(0.06, 3.2, 2.2, 0.05)) },
+      { geometries: [tropicalFish(0, quality.detail), tropicalFish(1, quality.detail)], material: material(0, swim(0.07, 3.6, 3.6, 0.08)), solid: (e) => ({ half: [0.62, e.variant ? 0.38 : 0.52, 0.19], center: [-0.1, 0, 0] }) },
+      { geometries: [schoolingFish(0, quality.detail)], material: material(1, swim(0.075, 5, 7.5, 0.12)), solid: { half: [0.6, 0.14, 0.11], center: [-0.09, 0, 0] } },
+      { geometries: [longFish(0, quality.detail), longFish(1, quality.detail)], material: material(2, swim(0.062, 11, 2.6, 0.35)), solid: { half: [0.55, 0.11, 0.09], center: [-0.02, 0, 0] } },
+      { geometries: [glowFish(0, quality.detail)], material: material(3, swim(0.06, 3.2, 2.2, 0.05)), solid: { half: [0.66, 0.24, 0.18], center: [-0.05, 0.04, 0] } },
       // Triggerfish hold the body stiff and row with rippling dorsal and anal fins.
       { geometries: [triggerFish(0, quality.detail)], material: material(4, `${swim(0.018, 2.4, 2.4, 0.05)}
-        transformed.z += aPart.z * 0.045 * sin(position.x * 24.0 + uTime * 5.5 + aRand.y * 6.283);`) },
+        transformed.z += aPart.z * 0.045 * sin(position.x * 24.0 + uTime * 5.5 + aRand.y * 6.283);`), solid: { half: [0.62, 0.33, 0.16], center: [-0.09, 0.02, 0] } },
     ],
     describe(e) {
       const t = e.traits, h = HABITS[e.category], palette = PALETTES[e.category];
