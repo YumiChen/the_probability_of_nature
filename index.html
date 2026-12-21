@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b10">
+  <title>The Probability of Nature</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b10'/%3E%3Cg fill='%23e9e4d8'%3E%3Ccircle cx='9' cy='11' r='2.4'/%3E%3Ccircle cx='20' cy='8' r='1.5'/%3E%3Ccircle cx='23' cy='18' r='3'/%3E%3Ccircle cx='12' cy='22' r='1.8'/%3E%3C/g%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./assets/index-CX9zM4NL.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DzXdrP1R.css">
+</head>
+<body>
+  <canvas id="art" aria-label="Generated three-dimensional environment. Drag or use the arrow keys to look around, scroll or press plus and minus to zoom."></canvas>
+
+  <div id="ui">
+    <header>
+      <h1>The Probability of Nature</h1>
+      <button id="about-open" class="link" type="button">About the model</button>
+    </header>
+
+    <section id="model" class="panel" aria-label="Model controls">
+      <h2>Probabilities</h2>
+      <div id="vector" role="img"></div>
+      <div id="sliders"></div>
+      <div class="chips" id="presets" aria-label="Probability presets">
+        <button type="button" data-preset="balanced">Balanced</button>
+        <button type="button" data-preset="dominant">Dominant</button>
+        <button type="button" data-preset="diverse">Diverse</button>
+        <button type="button" data-preset="sparse">Sparse</button>
+        <button type="button" data-preset="random">Random</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="live"><span>Morph the scene as I change things</span></label>
+      <div class="field"><label for="duration">Morph time</label><output id="duration-out"></output><input type="range" id="duration" min="1" max="15" step="0.5"></div>
+      <div class="field"><label for="lambda">Average population <i>λ</i></label><output id="lambda-out"></output><input type="range" id="lambda" min="0" max="1000" step="1"></div>
+      <fieldset id="modes">
+        <legend>Where they fall</legend>
+        <label><input type="radio" name="mode" value="uniform"><span>Uniform</span></label>
+        <label><input type="radio" name="mode" value="inhomogeneous"><span>Uneven</span></label>
+        <label><input type="radio" name="mode" value="clustered"><span>Clustered</span></label>
+      </fieldset>
+      <p id="mode-note" class="note"></p>
+      <details>
+        <summary>Scene</summary>
+        <fieldset id="quality">
+          <legend>Rendering</legend>
+          <label><input type="radio" name="quality" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="quality" value="simple"><span>Simple</span></label>
+          <label><input type="radio" name="quality" value="standard"><span>Standard</span></label>
+          <label><input type="radio" name="quality" value="rich"><span>Rich</span></label>
+        </fieldset>
+        <p id="quality-note" class="note"></p>
+        <div class="field"><label for="size">Object size</label><output id="size-out"></output><input type="range" id="size" min="0.4" max="2" step="0.05"></div>
+        <div class="field"><label for="scale">Spatial scale</label><output id="scale-out"></output><input type="range" id="scale" min="0.5" max="1.5" step="0.05"></div>
+        <div class="field"><label for="speed">Animation speed</label><output id="speed-out"></output><input type="range" id="speed" min="0" max="3" step="0.1"></div>
+        <form id="seed-form"><label for="seed">Random seed</label><input id="seed" inputmode="numeric" autocomplete="off" maxlength="12"><button type="submit">Use</button></form>
+      </details>
+    </section>
+
+    <section id="counts" class="panel" aria-label="Expected and actual counts">
+      <h2>Expected and actual</h2>
+      <p id="status" class="note" aria-live="polite"></p>
+      <div class="totals">
+        <div><span class="big" id="total-expected"></span><span>expected, <i>E</i>[<i>N</i>] = <i>λ</i></span></div>
+        <div><span class="big" id="total-actual"></span><span>actual, <i>N</i> = Σ<i>Xᵢ</i></span></div>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Category</th><th scope="col"><i>pᵢ</i></th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Diff.</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="focus-note" class="note" aria-live="polite"></p>
+      <p class="key"><span class="k-actual"></span>actual <span class="k-expected"></span>expected <span class="k-band"></span>± one standard deviation</p>
+      <p class="note">Theory: <i>E</i>[<i>Xᵢ</i>] = Var(<i>Xᵢ</i>) = <i>λpᵢ</i></p>
+      <div id="experiment">
+        <h2>Repeat it</h2>
+        <div class="chips"><button type="button" data-samples="10">10 samples</button><button type="button" data-samples="50">50</button><button type="button" data-samples="100">100</button></div>
+        <div id="experiment-result" hidden></div>
+      </div>
+    </section>
+
+    <nav id="worlds" aria-label="Worlds"></nav>
+
+    <div id="view" role="group" aria-label="View">
+      <button type="button" data-move="left" aria-label="Turn left" title="Turn left (left arrow key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <button type="button" data-move="right" aria-label="Turn right" title="Turn right (right arrow key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+      <button type="button" data-move="up" aria-label="View from higher" title="View from higher (up arrow key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+      <button type="button" data-move="down" aria-label="View from lower" title="View from lower (down arrow key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+      <button type="button" data-move="out" aria-label="Zoom out" title="Zoom out (− key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+      <button type="button" data-move="in" aria-label="Zoom in" title="Zoom in (+ key)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+    </div>
+
+    <div id="transport">
+      <button type="button" class="only-small" data-sheet="model" aria-expanded="false">Model</button>
+      <button type="button" class="only-small" data-sheet="counts" aria-expanded="false">Counts</button>
+      <button type="button" id="play"></button>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="hide" title="Press H">Hide</button>
+      <button type="button" id="regenerate" class="primary">Regenerate</button>
+    </div>
+  </div>
+  <button type="button" id="unhide" class="link" hidden>Show controls</button>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog"><button aria-label="Close" class="close">Close</button></form>
+    <h2 id="about-title">Patterns nobody designed</h2>
+    <p>Nothing here was placed by hand. A random number decides how many things exist, and a second decides what each one is.</p>
+    <p class="math"><i>N</i> ~ Poisson(<i>λ</i>)<br><i>Xᵢ</i> ~ Poisson(<i>λpᵢ</i>), independently</p>
+    <p>First the total <i>N</i> is drawn. Then each object picks its category on its own, using the probabilities <i>pᵢ</i>. The category counts that result are independent Poisson variables. They are never adjusted to match the expected values.</p>
+    <h3>Morphing is not resampling</h3>
+    <p>As a category’s rate falls, each of its objects survives with probability new&nbsp;÷&nbsp;old. As it rises, a Poisson number of newcomers joins. At any fixed setting the counts still follow the right distribution, but most objects are carried over, so a morphed scene is related to the one before it. Only Regenerate gives an independent sample.</p>
+    <h3>Moving around</h3>
+    <p>Drag the scene or hold the arrow keys to turn it. Scroll, or hold + and −, to zoom. R regenerates, Space pauses, H hides the controls. If a slider is selected, the arrow keys move the slider; click the scene to use them for the view again.</p>
+    <h3>Four ways to scatter points</h3>
+    <div id="processes"></div>
+    <p id="world-note" class="note"></p>
+  </dialog>
+  <p id="error" role="alert" hidden></p>
+</body>
+</html>
