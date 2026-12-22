@@ -139,6 +139,8 @@ class EdgePass extends ShaderPass {
 const tileSize = (h) => Math.max(420, 512 * h / 1000);
 
 const SETTLE_SECONDS = 2.5; // ignore the hitch of building a world
+const SMOOTH_SECONDS = 6;   // this long without slow frames before trying a richer tier
+const TRIAL_SECONDS = 10;   // a newly tried tier steps straight back down if slow within this time
 
 export class Stage {
   constructor(canvas, quality) {
@@ -150,6 +152,8 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
     this.slowFrames = 0;
     this.settling = SETTLE_SECONDS;
+    this.tryHigher = false; // set by Experience: may onSmooth move up a tier?
+    this.trial = false;     // the current tier is being tried out
     this.setQuality(quality);
     window.addEventListener('resize', () => this.resize());
   }
@@ -159,6 +163,7 @@ export class Stage {
     this.quality = quality;
     this.reduced = null; // pace and resolution before the last reduction
     this.capped = false;
+    this.smoothTime = this.trialTime = 0;
     this.pixelRatio = Math.min(window.devicePixelRatio, quality.pixelRatio[1]);
     this.#disposeComposer();
     this.canvas.style.opacity = '';
@@ -250,8 +255,10 @@ export class Stage {
    */
   #adapt(dt) {
     this.settling -= dt;
-    if (this.settling > 0) { this.slowFrames = this.slowTime = 0; return; }
-    if (dt > (this.capped ? 1 / 24 : 1 / 38)) { this.slowFrames++; this.slowTime += dt; }
+    if (this.settling > 0) { this.slowFrames = this.slowTime = this.smoothTime = 0; return; }
+    const slow = dt > (this.capped ? 1 / 24 : 1 / 38);
+    this.#watchForHeadroom(dt);
+    if (slow) { this.slowFrames++; this.slowTime += dt; }
     else if (this.slowFrames) {
       this.slowTime -= Math.min(2, this.slowFrames) * this.slowTime / this.slowFrames;
       this.slowFrames = Math.max(0, this.slowFrames - 2);
@@ -259,6 +266,7 @@ export class Stage {
     if (this.slowFrames <= 60) return;
     const pace = this.slowTime / this.slowFrames, before = this.reduced;
     this.slowFrames = this.slowTime = 0;
+    if (this.trial) { this.trial = false; this.onTooSlow?.(); return; } // the tried tier was too much
     if (before && !this.capped && pace < 1 / 28 && pace > before.pace * 0.94) {
       this.capped = true;
       this.pixelRatio = before.pixelRatio;
@@ -271,5 +279,18 @@ export class Stage {
       this.pixelRatio = Math.max(lowest, this.pixelRatio - 0.25);
       this.resize();
     } else this.onTooSlow?.();
+  }
+
+  /**
+   * Smooth means near 60 frames a second at full resolution: a screen or
+   * battery mode held at 30 never counts, so it is never pushed up.
+   */
+  #watchForHeadroom(dt) {
+    if (this.trial && (this.trialTime += dt) > TRIAL_SECONDS) this.trial = false;
+    const full = this.pixelRatio >= Math.min(window.devicePixelRatio, this.quality.pixelRatio[1]);
+    if (!this.tryHigher || this.trial || this.capped || !full || dt > 1 / 45) { this.smoothTime = 0; return; }
+    if ((this.smoothTime += dt) < SMOOTH_SECONDS) return;
+    this.smoothTime = 0;
+    this.onSmooth?.();
   }
 }

@@ -5,11 +5,18 @@ import './style.css';
 import { Stage } from './render/stage.js';
 import { CameraRig } from './render/cameraRig.js';
 import { Experience } from './experience.js';
-import { detectTier, TIERS } from './render/quality.js';
+import { detectTier, startingTier, TIERS } from './render/quality.js';
 
 const STORE = 'probability-of-nature/rendering';
 function savedChoice() {
   try { const v = localStorage.getItem(STORE); return v in TIERS ? v : 'auto'; } catch { return 'auto'; }
+}
+const LEARNED = 'probability-of-nature/learned-tier';
+function learned() {
+  try { return JSON.parse(localStorage.getItem(LEARNED)); } catch { return null; }
+}
+function learn(record) {
+  try { localStorage.setItem(LEARNED, JSON.stringify(record)); } catch { /* private browsing */ }
 }
 function saveChoice(choice) {
   try { localStorage.setItem(STORE, choice); } catch { /* private browsing: the choice lasts for this visit */ }
@@ -17,9 +24,13 @@ function saveChoice(choice) {
 
 try {
   const canvas = document.getElementById('art');
-  const detected = detectTier(), chosen = savedChoice();
+  const { gpu, tier: guess } = detectTier(), chosen = savedChoice();
+  const detected = startingTier(guess, learned(), gpu);
   const stage = new Stage(canvas, TIERS[chosen === 'auto' ? detected : chosen]);
-  const experience = new Experience(stage, new CameraRig(stage.camera, canvas), { detected, chosen, onChoose: saveChoice });
+  const experience = new Experience(stage, new CameraRig(stage.camera, canvas), {
+    detected, chosen, onChoose: saveChoice,
+    onLearn: (tier) => learn({ gpu, tier }),
+  });
   experience.selectWorld('flowers');
   if (import.meta.env.DEV) window.experience = experience;
 

@@ -16,11 +16,15 @@ const defaults = (world) => ({ lambda: world.lambda, probabilities: [...world.pr
 
 export class Experience {
   /** detected: tier name for this device. chosen: 'auto' or a tier name. */
-  constructor(stage, rig, { detected, chosen, onChoose }) {
+  constructor(stage, rig, { detected, chosen, onChoose, onLearn = () => {} }) {
     this.stage = stage;
     this.detected = detected;
     this.chosen = chosen;
+    this.ceiling = false; // a higher tier was too slow during this visit
+    this.onLearn = onLearn;
     stage.onTooSlow = () => this.stepDown();
+    stage.onSmooth = () => this.stepUp();
+    stage.tryHigher = this.#canStepUp();
     this.rig = rig;
     this.uTime = { value: 0 };
     this.settings = { duration: 5, live: true, speed: 1, playing: true };
@@ -66,11 +70,28 @@ export class Experience {
     const lower = TIER_ORDER[TIER_ORDER.indexOf(this.tier) - 1];
     if (this.chosen !== 'auto' || !lower) return;
     this.detected = lower;
+    this.ceiling = true; // stop trying higher tiers for the rest of this visit
+    this.onLearn(lower);
     this.#applyQuality();
+  }
+
+  /** Frames stayed smooth: try the next tier. If it is too slow, stepDown undoes it. */
+  stepUp() {
+    if (!this.#canStepUp()) return;
+    this.detected = TIER_ORDER[TIER_ORDER.indexOf(this.tier) + 1];
+    this.onLearn(this.detected);
+    this.#applyQuality();
+    this.stage.trial = true;
+  }
+
+  #canStepUp() {
+    return this.chosen === 'auto' && !this.ceiling && this.tier !== TIER_ORDER.at(-1);
   }
 
   /** Redraws the current world at another tier. The sample, counts and camera stay. */
   #applyQuality() {
+    this.stage.tryHigher = this.#canStepUp();
+    this.stage.trial = false;
     this.refresh();
     if (this.definition) this.#enter({ keep: !['loading', 'failed'].includes(this.phase) });
   }
